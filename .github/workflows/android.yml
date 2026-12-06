@@ -9,22 +9,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          ZIP=$(ls *.zip | head -n 1)
+          echo "Using $ZIP"
+          unzip -q "$ZIP" -d src
+          ANDROID=$(dirname "$(find src -name settings.gradle.kts | head -n 1)")
+          echo "Android dir: $ANDROID"
+          echo "ANDROID_DIR=$ANDROID" >> $GITHUB_ENV
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
+
       - name: Build debug APK
-        working-directory: android
         run: gradle assembleDebug --stacktrace
+        working-directory: ${{ env.ANDROID_DIR }}
+
       - uses: actions/upload-artifact@v4
         with:
           name: launcher-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: ${{ env.ANDROID_DIR }}/app/build/outputs/apk/debug/*.apk
+
       - name: Publish to Releases (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: android/app/build/outputs/apk/debug/*.apk
+          files: ${{ env.ANDROID_DIR }}/app/build/outputs/apk/debug/*.apk
