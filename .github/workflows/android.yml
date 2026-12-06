@@ -1,4 +1,4 @@
-name: Build APK from ZIP
+name: Android APK
 on:
   push:
     branches: [main]
@@ -9,28 +9,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project
-        run: |
-          test -f launcher.zip || { echo "launcher.zip not found in repo root"; exit 1; }
-          unzip -q launcher.zip -d src
-          ls -la src/launcher
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
       - name: Build debug APK
-        working-directory: src/launcher/android
+        working-directory: android
         run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: launcher-debug-apk
-          path: src/launcher/android/app/build/outputs/apk/debug/*.apk
+          path: android/app/build/outputs/apk/debug/*.apk
       - name: Publish to Releases (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: src/launcher/android/app/build/outputs/apk/debug/*.apk
+          files: android/app/build/outputs/apk/debug/*.apk
